@@ -66,8 +66,8 @@ This endpoint accepts borrower details and returns a risk score (probability of 
 - **Response**:
   ```json
   {
-    "risk_score": 0.25,
-    "risk_level": "Low"
+    "risk_score": 0.3923375904560089,
+    "risk_level": "Medium"
   }
   ```
 
@@ -87,6 +87,77 @@ The loan default prediction model is built on a dataset with the following chara
 - **Features**: 16 features including financial data (income, loan amount, credit score), personal information (age, education), and loan details (interest rate, term)
 - **Target**: Binary classification (0: No Default, 1: Default)
 - **Class Imbalance**: The dataset shows significant imbalance with more non-default cases than defaults
+- **Categorical Features**: Several categorical features are encoded using scikit-learn's LabelEncoder
+- **Data Quality**: Analysis shows no outliers in numerical features, with all features showing well-distributed values within expected ranges
+
+### Label Encoding Reference
+
+The following categorical features are encoded using scikit-learn's LabelEncoder:
+
+1. **HasCoSigner**
+   - Yes → 1
+   - No → 0
+
+2. **LoanPurpose**
+   - Auto → 0
+   - Business → 1
+   - Education → 2
+   - Home → 3
+   - Other → 4
+
+3. **HasDependents**
+   - Yes → 1
+   - No → 0
+
+4. **HasMortgage**
+   - Yes → 1
+   - No → 0
+
+5. **MaritalStatus**
+   - Divorced → 0
+   - Married → 1
+   - Single → 2
+
+6. **EmploymentType**
+   - Full-time → 0
+   - Part-time → 1
+   - Self-employed → 2
+   - Unemployed → 3
+
+7. **Education**
+   - Bachelor's → 0
+   - High School → 1
+   - Master's → 2
+   - PhD → 3
+
+### Feature Scaling: Why StandardScaler Was Used
+
+StandardScaler was applied to numerical features despite no outliers for three key reasons:
+
+1. **Vastly Different Scales**: Features range from small values (`Age`: 18-69) to large values (`Income`: 15K-150K, `LoanAmount`: 5K-250K)
+
+2. **Algorithm Optimization**: 
+   - Distance-based models (KNN) perform better with normalized features
+   - Gradient-based methods (LogisticRegression, XGBoost) converge faster
+   - More reliable feature importance comparisons
+
+3. **Numerical Stability**: Prevents computation issues with differently scaled features
+
+StandardScaler transforms each feature to a mean of 0 and standard deviation of 1, preserving distribution shape while enabling fair comparisons.
+
+### Why Label Encoding Instead of One-Hot Encoding
+
+Label encoding was chosen over one-hot encoding for categorical variables for these reasons:
+
+1. **Efficiency for Binary Features**: For binary variables, label encoding (0/1) is equivalent but more memory-efficient
+
+2. **Tree-Based Model Compatibility**: XGBoost and Random Forest handle label-encoded features well without artificial ordering issues
+
+3. **Dimensionality Control**: One-hot encoding would expand 7 categorical columns to 16 binary columns:
+   - `LoanPurpose` (5 categories), `MaritalStatus` (3), `EmploymentType` (4), `Education` (4)
+   - Avoids curse of dimensionality and improves training speed
+
+For production environments with linear models, one-hot encoding would be recommended for non-binary features.
 
 ### Key Patterns and Trends
 
@@ -113,7 +184,7 @@ Performance metrics include:
 - F1-Score
 - ROC-AUC
 
-The best performing model is selected based on cross-validation results and comprehensive evaluation metrics.
+The best performing model is selected based on cross-validation results and comprehensive evaluation metrics, with XGBoost chosen as the primary model despite Random Forest showing higher raw accuracy.
 
 ## Retraining Steps
 
@@ -132,7 +203,9 @@ To retrain the model with new data:
    - The notebook contains data preprocessing, model training, and evaluation
    - New model files will be saved to the `model/` directory
 
-> **Note:** The Random Forest Classifier model file (`randomforestclassifier_model.joblib`) exceeds GitHub's file size limit of 100MB and has been excluded from the repository. You will need to retrain this model locally or download it from an alternative source.
+> **Note:** The Random Forest Classifier model file (`randomforestclassifier_model.joblib`) exceeds GitHub's file size limit of 100MB and has been excluded from the repository. You will need to retrain this model locally.
+
+> **Important:** When using the saved models, always use the XGBoost model (`xgbclassifier_model.joblib` or `loan_default_model.joblib`) as it's the primary production model. Other models are included for comparison purposes but may suffer from overfitting or reduced generalization ability.
 
 4. **Restart the API**
    ```bash
@@ -141,37 +214,63 @@ To retrain the model with new data:
 
 The API will automatically use the newly trained models.
 
+## Model Selection: Why XGBoost?
+
+Although several models demonstrated higher cross-validation accuracy than XGBoost (73.66%), including Random Forest (98.97%) and Decision Tree (93.69%), XGBoost was deliberately selected as the primary model for this loan default prediction system. Here's a comparative analysis explaining this decision:
+
+### Comparison with Higher-Accuracy Models
+
+| Model | CV Accuracy | Why XGBoost Was Preferred |
+|-------|-------------|---------------------------|
+| Random Forest | 98.97% | Extremely high accuracy suggests severe overfitting; likely memorizing training data patterns rather than learning generalizable rules |
+| Decision Tree | 93.69% | Prone to overfitting; less robust to noise; unstable predictions with minor data changes |
+| KNN | 83.87% | Performance degrades with higher-dimensional data; computationally expensive for large datasets; sensitive to irrelevant features |
+
+### Key Advantages of XGBoost
+
+1. **Better Generalization**: Avoids overfitting through balanced complexity, preventing the model from simply memorizing training data
+
+2. **Strong Regularization**: Built-in L1/L2 regularization controls model complexity and improves performance on unseen data
+
+3. **Sequential Learning**: Progressively improves by fixing errors from previous iterations, ideal for financial data with complex patterns
+
+4. **Class Imbalance Handling**: Performs well with imbalanced datasets where defaults are the minority class
+
+5. **Efficiency & Consistency**: More computationally efficient at scale and maintains consistent behavior across platforms
+
+This selection prioritizes real-world applicability, generalization capability, and model robustness over raw accuracy metrics a critical consideration in financial risk assessment where the cost of false predictions can be substantial.
+
 ## Charts and Visualizations
 
 ### Feature Distributions
 #### Histograms of numerical features
-<img width="1586" height="1190" alt="output2" src="https://github.com/user-attachments/assets/be0c971b-775c-43c5-8ad3-c66f96af2acb" />
+<img width="1586" height="1190" alt="output2" src="https://github.com/user-attachments/assets/a24d7416-8518-4e87-ab13-81d487f978e3" />
 
 #### Distribution of categorical variables
-<img width="721" height="470" alt="output1" src="https://github.com/user-attachments/assets/22905e15-2911-49f6-8f0f-4481bb6993d2" />
+<img width="721" height="470" alt="output1" src="https://github.com/user-attachments/assets/17bcc956-aa1d-4b7d-8168-cf40209f0441" />
 
 
 ### Correlation Analysis
 #### Heatmap of feature correlations
-<img width="1424" height="1327" alt="output3" src="https://github.com/user-attachments/assets/da19cfc7-9ed9-450a-9ec5-dd7c2eaf2ca2" />
+<img width="1424" height="1327" alt="output3" src="https://github.com/user-attachments/assets/14e26e7d-0e57-4e4c-884d-cb9a222457d2" />
 
 #### Feature importance plots
-<img width="1189" height="790" alt="output7" src="https://github.com/user-attachments/assets/18027d1e-44da-42ab-b2b9-3657249952e7" />
+<img width="1189" height="790" alt="output7" src="https://github.com/user-attachments/assets/04bbd3a0-3f4e-447a-8f1c-8c34d5935af0" />
 
 
 ### Model Performance
 #### ROC curves
-<img width="789" height="590" alt="output6" src="https://github.com/user-attachments/assets/6e87e2ff-6260-49fb-a5c0-2083a860c79d" />
+<img width="789" height="590" alt="output6" src="https://github.com/user-attachments/assets/3fa565c1-080f-46a6-b561-d55cc774607b" />
 
 #### Confusion matrices
-<img width="759" height="590" alt="output5" src="https://github.com/user-attachments/assets/2c7da027-0e1a-4b8f-a9bb-1548dab1daf2" />
+<img width="759" height="590" alt="output5" src="https://github.com/user-attachments/assets/52f097e4-9376-4fb1-b454-5215280b068b" />
 
 #### Model comparison charts
-<img width="1189" height="590" alt="output4" src="https://github.com/user-attachments/assets/31200e42-526a-4a24-a134-5bc680019182" />
+<img width="1189" height="590" alt="output4" src="https://github.com/user-attachments/assets/69edf0ce-28d9-41f5-86c6-83271871bf16" />
 
 
 ### Risk Segmentation
 #### Distribution of risk scores and Risk category breakdown
-<img width="1117" height="390" alt="output8" src="https://github.com/user-attachments/assets/5107eebc-7b22-44e7-95ab-1dbae7cc1ea6" />
+<img width="1117" height="390" alt="output8" src="https://github.com/user-attachments/assets/28c32ef1-1b66-4e82-990d-7d2af21af75c" />
 
 These visualizations help in understanding the dataset patterns and model performance characteristics.
