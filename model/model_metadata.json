@@ -1,0 +1,70 @@
+{
+  "best_model": "XGBClassifier",
+  "best_cv_score": 0.7366424043357578,
+  "models_saved": {
+    "LogisticRegression": "../model/logisticregression_model.joblib",
+    "KNeighborsClassifier": "../model/kneighborsclassifier_model.joblib",
+    "RandomForestClassifier": "../model/randomforestclassifier_model.joblib",
+    "XGBClassifier": "../model/xgbclassifier_model.joblib",
+    "GaussianNB": "../model/gaussiannb_model.joblib",
+    "DecisionTreeClassifier": "../model/decisiontreeclassifier_model.joblib"
+  },
+  "feature_names": [
+    "Age",
+    "Income",
+    "LoanAmount",
+    "CreditScore",
+    "MonthsEmployed",
+    "NumCreditLines",
+    "InterestRate",
+    "LoanTerm",
+    "DTIRatio",
+    "Education",
+    "EmploymentType",
+    "MaritalStatus",
+    "HasMortgage",
+    "HasDependents",
+    "LoanPurpose",
+    "HasCoSigner"
+  ],
+  "training_date": "2025-08-19T02:26:48.572557",
+  "model_performances": [
+    {
+      "Model": "RandomForestClassifier",
+      "CV_Mean": 0.9897053219576091,
+      "CV_Std": 0.0003914693038873766,
+      "Test_Accuracy": 0.9894061457652287
+    },
+    {
+      "Model": "DecisionTreeClassifier",
+      "CV_Mean": 0.9368777739451198,
+      "CV_Std": 0.0008130637103843952,
+      "Test_Accuracy": 0.9360379428419454
+    },
+    {
+      "Model": "KNeighborsClassifier",
+      "CV_Mean": 0.8386649932418949,
+      "CV_Std": 0.0016193263427659525,
+      "Test_Accuracy": 0.8382331756075398
+    },
+    {
+      "Model": "XGBClassifier",
+      "CV_Mean": 0.7366424043357578,
+      "CV_Std": 0.0006867889429411494,
+      "Test_Accuracy": 0.7370042441905564
+    },
+    {
+      "Model": "GaussianNB",
+      "CV_Mean": 0.6807741068567691,
+      "CV_Std": 0.0006116787168564501,
+      "Test_Accuracy": 0.680610808834122
+    },
+    {
+      "Model": "LogisticRegression",
+      "CV_Mean": 0.6800737586324201,
+      "CV_Std": 0.001012071452388614,
+      "Test_Accuracy": 0.6801675513347591
+    }
+  ],
+  "selection_method": "Manual analysis"
+}
